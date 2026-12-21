@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Balboa Spa Control</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Balboa Spa</h1>
+    <span id="conn" class="pill">Connecting…</span>
+  </header>
+
+  <div id="err-banner" class="err-banner" role="alert">
+    <div>
+      <span id="err-code" class="err-code">ERROR</span>
+      <span id="err-msg"></span>
+    </div>
+    <button class="err-close" aria-label="Dismiss error" onclick="showError(null, null)">×</button>
+  </div>
+
+  <div class="thermo-card">
+    <div class="dial">
+      <div class="dial-inner">
+        <div class="temp-label">Water Temp</div>
+        <div class="temp-val" id="water">--°</div>
+        <div class="target-val" id="target">Target: --°</div>
+      </div>
+    </div>
+    <div class="temp-controls">
+      <button class="circle-btn" id="btn-temp_down" onclick="act('temp_down', this)">
+        <span class="btn-glyph">−</span><span class="spinner"></span>
+      </button>
+      <button class="circle-btn" id="btn-temp_up" onclick="act('temp_up', this)">
+        <span class="btn-glyph">+</span><span class="spinner"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <button class="tile" id="tile-pump1" onclick="act('pump1', this)">
+      <span class="spinner"></span>
+      <div class="name">Pump 1</div>
+      <div class="state" id="state-pump1">--</div>
+    </button>
+    <button class="tile" id="tile-pump2" onclick="act('pump2', this)">
+      <span class="spinner"></span>
+      <div class="name">Pump 2</div>
+      <div class="state" id="state-pump2">--</div>
+    </button>
+    <button class="tile" id="tile-pump3" onclick="act('pump3', this)">
+      <span class="spinner"></span>
+      <div class="name">Pump 3</div>
+      <div class="state" id="state-pump3">--</div>
+    </button>
+    <button class="tile" id="tile-light" onclick="act('light', this)">
+      <span class="spinner"></span>
+      <div class="name">Lights</div>
+      <div class="state" id="state-light">--</div>
+    </button>
+  </div>
+
+  <div class="footer-bar">
+    <span id="sync-note">Auto-sync: 5s</span>
+    <button class="refresh-btn" id="refresh-btn" onclick="refresh(true)">
+      <span class="spinner"></span>
+      <span>Refresh</span>
+    </button>
+  </div>
+</div>
+</body>
+</html>
+
