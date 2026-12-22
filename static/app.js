@@ -41,7 +41,8 @@ async function refresh(manual = false) {
   const btn = document.getElementById('refresh-btn');
   if (manual) btn.classList.add('loading');
   try {
-    const r = await fetch('/api/status');
+    const r = await fetch(manual ? '/api/status?force=1' : '/api/status');
+    //const r = await fetch('/api/status');
     const d = await r.json();
     if (!r.ok || d.error) {
       setPill('Offline', 'err');
@@ -56,6 +57,12 @@ async function refresh(manual = false) {
       showError(d.fault.code, d.fault.detail);
     } else {
       showError(null, null);
+    }
+    if (d.circ) {
+      const circTile = document.getElementById('tile-circ');
+      const circState = document.getElementById('state-circ');
+      if (circTile) circTile.classList.toggle('on', Boolean(d.circ.on));
+      if (circState) circState.textContent = d.circ.label;
     }
 
     const hasTemp = d.temp !== null && d.temp !== undefined;

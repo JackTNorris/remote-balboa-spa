@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from aiohttp import web
 from pybalboa import SpaClient
+from pybalboa.enums import OffOnState
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("spa-control")
@@ -76,6 +77,44 @@ async def cycle_pump(idx: int):
     next_state = opts[(cur_pos + 1) % len(opts)]
     await p.set_state(next_state)
 
+async def force_spa_refresh():
+    """Nudge the Balboa panel to send fresh configuration/status packets."""
+    async with spa_lock:
+        if not spa.connected:
+            return
+        await asyncio.wait_for(spa.request_all_configuration(), timeout=5)
+    await asyncio.sleep(0.5)
+
+
+async def status(request):
+    force = request.query.get("force") == "1"
+    try:
+        await ensure_connected()
+        if force:
+            await force_spa_refresh()
+        light_on = bool(spa.lights and spa.lights[0].state)
+        circ = getattr(spa, "circulation_pump", None)
+        circ_on = bool(circ and circ.state)
+        return web.json_response({
+            "temp": spa.temperature,
+            "target": spa.target_temperature,
+            "pumps": [pump_info(0), pump_info(1), pump_info(2)],
+            "light": {"label": "On" if light_on else "Off", "on": light_on},
+            "circ": {"label": "On" if circ_on else "Off", "on": circ_on},
+            "fault": get_spa_fault(),
+            "poll_ms": POLL_MS,
+        })
+    except asyncio.TimeoutError:
+        return web.json_response(
+            {"error": "Spa timed out waiting for response", "code": "TIMEOUT"},
+            status=504,
+        )
+    except Exception as err:
+        return web.json_response(
+            {"error": str(err), "code": type(err).__name__},
+            status=503,
+        )
+
 
 async def on_startup(app):
     try:
@@ -93,29 +132,6 @@ async def on_cleanup(app):
 async def index(request):
     return web.FileResponse(BASE_DIR / "templates" / "index.html")
 
-
-async def status(request):
-    try:
-        await ensure_connected()
-        light_on = bool(spa.lights and spa.lights[0].state)
-        return web.json_response({
-            "temp": spa.temperature,
-            "target": spa.target_temperature,
-            "pumps": [pump_info(0), pump_info(1), pump_info(2)],
-            "light": {"label": "On" if light_on else "Off", "on": light_on},
-            "fault": get_spa_fault(),
-            "poll_ms": POLL_MS,
-        })
-    except asyncio.TimeoutError:
-        return web.json_response(
-            {"error": "Spa timed out waiting for response", "code": "TIMEOUT"},
-            status=504,
-        )
-    except Exception as err:
-        return web.json_response(
-            {"error": str(err), "code": type(err).__name__},
-            status=503,
-        )
 
 
 async def action(request):
@@ -135,6 +151,11 @@ async def action(request):
                 await cycle_pump(1)
             elif cmd == "pump3":
                 await cycle_pump(2)
+            elif cmd == "circ":
+                circ = spa.circulation_pump
+                if circ is not None:
+                    await circ.set_state(OffOnState.OFF if circ.state else OffOnState.ON)
+
         return web.json_response({"ok": True})
     except asyncio.TimeoutError:
         async with spa_lock:
